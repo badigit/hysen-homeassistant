@@ -215,7 +215,7 @@ class FloureonSwitch(FloureonEntity, SwitchEntity):
                     if self._turn_on_mode == MAX_TEMP
                     else float(self._turn_on_mode)
                 ),
-                schedule=status.loop_mode or 0,
+                schedule=status.schedule_index,
                 sensor=self._sensor,
             )
         )
@@ -238,7 +238,7 @@ class FloureonSwitch(FloureonEntity, SwitchEntity):
                 status,
                 power=power,
                 temperature=temperature,
-                schedule=status.loop_mode or 0,
+                schedule=status.schedule_index if temperature is not None else 0,
                 sensor=self._sensor,
             )
 

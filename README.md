@@ -57,7 +57,17 @@ When adding a device, enter its address, UDP timeout, and entity type. The recom
 | External sensor | Enabled | External or internal temperature sensor |
 | Schedule layout | 0 | `0`: 5+2; `1`: 6+1; `2`: 7 days |
 | Temperature step | 0.5 °C | 0.5 or 1.0 °C |
-| Cooling | Disabled | Enables `heat_cool` for a suitable controller |
+| Cooling | Disabled | Adds `cool` mode for a suitable controller |
+
+### Upgrading to 3.2
+
+Cooling uses Home Assistant's `cool` mode with one target temperature. Update
+automations that selected `heat_cool` to select `cool` instead. Heating remains
+available when cooling support is enabled. Switching off, returning to automatic
+operation, or applying an away target preserves the device's current direction.
+
+The legacy switch now preserves all three weekly layouts correctly. Advanced
+settings are only written after a complete status has been read from the device.
 
 The optional switch mode also lets you choose what happens when switching on or off: physical power off, minimum/maximum temperature, or a specific temperature.
 

@@ -118,7 +118,8 @@ def test_cooling_and_internal_sensor(hass, entry, client, status) -> None:
         hass, entry, client, replace(status, heating_cooling=True, auto_mode=0)
     )
     entity = FloureonClimate(coordinator)
-    assert HVACMode.HEAT_COOL in entity.hvac_modes
+    assert HVACMode.COOL in entity.hvac_modes
+    assert entity.hvac_mode is HVACMode.COOL
     assert entity.hvac_action is HVACAction.COOLING
     assert entity.native_current_temperature == 21.5
 

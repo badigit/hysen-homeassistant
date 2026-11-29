@@ -141,8 +141,10 @@ class FloureonClimate(FloureonEntity, ClimateEntity, RestoreEntity):
     @property
     def hvac_modes(self) -> list[HVACMode]:
         """Return modes supported by the configured thermostat."""
-        active = HVACMode.HEAT_COOL if self._use_cooling else HVACMode.HEAT
-        return [HVACMode.AUTO, active, HVACMode.OFF]
+        modes = [HVACMode.AUTO, HVACMode.HEAT, HVACMode.OFF]
+        if self._use_cooling:
+            modes.append(HVACMode.COOL)
+        return modes
 
     @property
     def hvac_mode(self) -> HVACMode:
@@ -151,7 +153,7 @@ class FloureonClimate(FloureonEntity, ClimateEntity, RestoreEntity):
         if not data.power:
             return HVACMode.OFF
         if data.auto_mode == MODE_MANUAL or data.temp_manual == TEMP_MANUAL:
-            return HVACMode.HEAT_COOL if self._use_cooling else HVACMode.HEAT
+            return HVACMode.COOL if data.heating_cooling else HVACMode.HEAT
         return HVACMode.AUTO
 
     @property
@@ -162,7 +164,7 @@ class FloureonClimate(FloureonEntity, ClimateEntity, RestoreEntity):
             return HVACAction.OFF
         if not data.active:
             return HVACAction.IDLE
-        if self._use_cooling and data.heating_cooling:
+        if data.heating_cooling:
             return HVACAction.COOLING
         return HVACAction.HEATING
 
@@ -243,7 +245,11 @@ class FloureonClimate(FloureonEntity, ClimateEntity, RestoreEntity):
             raise ValueError(f"Unsupported HVAC mode: {hvac_mode}")
         power = POWER_OFF if hvac_mode is HVACMode.OFF else POWER_ON
         mode = MODE_AUTO if hvac_mode is HVACMode.AUTO else MODE_MANUAL
-        cooling = self._use_cooling and hvac_mode is not HVACMode.OFF
+        cooling = (
+            hvac_mode is HVACMode.COOL
+            if hvac_mode in (HVACMode.HEAT, HVACMode.COOL)
+            else None
+        )
         await self.coordinator.async_command_with_status(
             partial(
                 self.coordinator.client.set_hvac_mode,
@@ -275,7 +281,6 @@ class FloureonClimate(FloureonEntity, ClimateEntity, RestoreEntity):
                 temperature=float(target),
                 schedule=self._schedule,
                 sensor=self._sensor,
-                cooling=self._use_cooling,
             )
         )
         self._preset_mode = preset_mode
