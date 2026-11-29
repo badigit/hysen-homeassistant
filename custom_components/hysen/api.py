@@ -42,6 +42,12 @@ class FloureonStatus:
     anti_freeze: bool | None
     power_on_memory: bool | None
 
+    @property
+    def schedule_index(self) -> int:
+        if self.loop_mode not in (1, 2, 3):
+            raise ValueError(f"Invalid schedule layout: {self.loop_mode}")
+        return self.loop_mode - 1
+
     @classmethod
     def from_api(cls, raw: Mapping[str, Any]) -> FloureonStatus:
         """Normalise broadlink-async's status dictionary."""
@@ -163,12 +169,12 @@ class FloureonApiClient:
         mode: int,
         schedule: int,
         sensor: int,
-        cooling: bool,
+        cooling: bool | None,
     ) -> None:
         await self.device.set_power(
             power,
             remote_lock=int(bool(status.remote_lock)),
-            heating_cooling=int(cooling),
+            heating_cooling=int(status.heating_cooling if cooling is None else cooling),
         )
         if power:
             await self.device.set_mode(mode, schedule, sensor)
@@ -198,12 +204,12 @@ class FloureonApiClient:
         schedule: int,
         sensor: int,
         *,
-        cooling: bool = False,
+        cooling: bool | None = None,
     ) -> None:
         await self.device.set_power(
             1,
             remote_lock=int(bool(status.remote_lock)),
-            heating_cooling=int(cooling),
+            heating_cooling=int(status.heating_cooling if cooling is None else cooling),
         )
         await self.device.set_mode(0, schedule, sensor)
         await self.device.set_temp(temperature)
@@ -222,14 +228,28 @@ class FloureonApiClient:
         merged into the latest snapshot before being sent.
         """
         merged = dataclasses.replace(status, **changes)
+        fields = (
+            merged.loop_mode,
+            merged.auto_mode,
+            merged.sensor,
+            merged.osv,
+            merged.hysteresis,
+            merged.max_temp,
+            merged.min_temp,
+            merged.room_temp_adjustment,
+            merged.anti_freeze,
+            merged.power_on_memory,
+        )
+        if any(value is None for value in fields):
+            raise ValueError("Incomplete advanced settings")
         await self.device.set_advanced(
-            (merged.loop_mode or 0) << 4 | (merged.auto_mode or 0),
-            merged.sensor or 0,
-            merged.osv or 42,
-            int(merged.hysteresis or 2),
-            int(merged.max_temp or 35),
-            int(merged.min_temp or 5),
-            merged.room_temp_adjustment or 0.0,
+            merged.loop_mode << 4 | merged.auto_mode,
+            merged.sensor,
+            merged.osv,
+            int(merged.hysteresis),
+            int(merged.max_temp),
+            int(merged.min_temp),
+            merged.room_temp_adjustment,
             int(bool(merged.anti_freeze)),
             int(bool(merged.power_on_memory)),
         )

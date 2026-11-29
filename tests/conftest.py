@@ -29,7 +29,7 @@ RAW_STATUS = {
     "external_temp": 25.0,
     "thermostat_temp": 23.0,
     "auto_mode": 1,
-    "loop_mode": 0,
+    "loop_mode": 1,
     "sensor": 1,
     "osv": 42,
     "dif": 2,
